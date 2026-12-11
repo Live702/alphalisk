@@ -1,0 +1,13 @@
+# Conda-first per CLAUDE.md Conda-First Flow. The one dependency is on
+# conda-forge, so no pip exception is taken and none is documented.
+#
+# Optional: bin/seed-mcp falls back to the sibling `cgse` env, which already
+# carries `mcp`, so this env is only needed on a box without cgse.
+#
+#   create:  conda env create -f environment.yml
+name: seed
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - mcp=1.28.1

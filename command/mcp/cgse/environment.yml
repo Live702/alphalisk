@@ -1,0 +1,21 @@
+# Conda-first per CLAUDE.md Conda-First Flow. Both deps exist on conda-forge,
+# so no pip exception is taken and none is documented.
+#
+# NOTE: conda-forge's `playwright` is the NODE package. The Python binding is
+# `playwright-python`. Installing the former alone leaves `import playwright`
+# failing — verified first-party.
+#
+#   create:  conda env create -f environment.yml
+#   browser: conda run -n cgse playwright install chromium
+name: cgse
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - playwright-python=1.62.0
+  - mcp=1.28.1
+  # Chromium runtime libs: often absent system-wide and unavailable without sudo,
+  # so they ride in the env and the daemon points LD_LIBRARY_PATH at them.
+  - nspr
+  - nss
+  - alsa-lib

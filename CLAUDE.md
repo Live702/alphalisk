@@ -1,21 +1,21 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
-**Author:** /mnt/c/Users/{username}/source/alphalisk
-**Created:** 2026.12.01-18.08
-**Updated:** 2026.12.01-18.08
-**Purpose:** Leaf-dominant pointer to the Claude for this instance.
-**Audience:** Any agent booting from this root.
+**Author:** {root}
+**Created:** 2026.12.05-14.04
+**Updated:** 2026.12.05-14.04
+**Purpose:** Point startup to the governing configuration.
+**Audience:** Instances using this Alphalisk root.
 **PII Exposure:** 0
-**Machine Exposure:** 1 (Author root path, required by the header interface)
+**Machine Exposure:** 0
 
 ```tags
-RM.doc.kind: reference
+RM.doc.kind: helper
 RM.lifecycle.stage: decision
-RM.prov.author: &&&tbd&&&
-RM.prov.grounding: the root pointer convention of the Cold-Start Flow
+RM.prov.author: from 2026.11.27-20.08_{project}_5_claude_command_{theme}|, at USER's direction
+RM.prov.grounding: Alphalisk 4.1.1.0 release and the registry specifications
 ```
 
 # CLAUDE.md
 
-Treat `command/global/CLAUDE.md` as the root Claude. Read it in full before first work.
+Read `command/global/CLAUDE.md` in full before first work and follow its Cold-Start Flow. Paths in that configuration resolve from this instance root.
 
-Leaf dominant: the nearest one wins. No rules are authored here; amendments go to `command/global/CLAUDE.md`.
+Leaf dominant: the nearest configuration wins.

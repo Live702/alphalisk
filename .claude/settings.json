@@ -1,0 +1,91 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "WebFetch",
+      "WebSearch",
+      "Agent",
+      "TaskCreate",
+      "TaskGet",
+      "TaskList",
+      "TaskOutput",
+      "TaskStop",
+      "TaskUpdate",
+      "Bash(ls *)",
+      "Bash(date *)",
+      "Bash(find .*)",
+      "Bash(find ./*)",
+      "Bash(wc *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(diff *)",
+      "Bash(file *)",
+      "Bash(which *)",
+      "Bash(echo *)",
+      "Bash(pwd*)",
+      "Bash(cat *)",
+      "Bash(mkdir -p ./*)",
+      "Bash(cp ./*)",
+      "Bash(cp -r ./*)",
+      "Bash(mv ./*)",
+      "Bash(grep *)",
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git branch*)",
+      "Bash(git remote*)",
+      "Bash(git fetch*)",
+      "Bash(git rev-parse*)",
+      "Bash(git rev-list*)",
+      "Bash(git show*)",
+      "Bash(git blame*)",
+      "Bash(git stash list*)",
+      "Bash(git tag*)",
+      "Bash(git shortlog*)",
+      "Bash(git ls-files*)",
+      "Bash(git init*)",
+      "Bash(git add*)",
+      "Bash(for repo in*)",
+      "Bash(gh repo view*)",
+      "Bash(gh pr list*)",
+      "Bash(gh pr view*)",
+      "Bash(gh pr status*)",
+      "Bash(gh issue list*)",
+      "Bash(gh issue view*)",
+      "Bash(mamba repoquery*)",
+      "Bash(mamba search*)",
+      "Bash(conda list*)",
+      "Bash(conda info*)",
+      "Bash(conda activate*)",
+      "Bash(conda --version)",
+      "Bash(conda env *)"
+    ],
+    "deny": [
+      "AskUserQuestion",
+      "EnterPlanMode",
+      "ExitPlanMode",
+      "EndConversation",
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "ReportFindings",
+      "SendFeedback",
+      "PushNotification"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Context was compacted. Run the Re-oath Flow in command/global/CLAUDE.md now: read it in full, swear a fresh Oath of the Moment, restate your spawn name, then continue.'"
+          }
+        ]
+      }
+    ]
+  }
+}

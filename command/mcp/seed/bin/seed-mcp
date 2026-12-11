@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# MCP stdio entry point. Registered as the `command` for the seed MCP server.
+#
+# Resolves its own interpreter rather than assuming an activated shell. The
+# only dependency is the `mcp` package, which the sibling cgse env already
+# carries, so resolution is: explicit override, a dedicated `seed` env if one
+# was created from environment.yml, then the cgse env, then a clear failure.
+# Never a silent fallback to a python that lacks the dependency.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+resolve_python() {
+  if [ -n "${SEED_PYTHON:-}" ] && [ -x "${SEED_PYTHON}" ]; then
+    echo "${SEED_PYTHON}"; return 0
+  fi
+  local base candidate envname
+  for envname in seed cgse; do
+    for base in "${CONDA_PREFIX:-}" "${CONDA_PREFIX:-}/.." "$HOME/miniconda3" "$HOME/anaconda3" "$HOME/miniforge3"; do
+      [ -n "$base" ] || continue
+      candidate="$base/envs/$envname/bin/python"
+      [ -x "$candidate" ] && { echo "$candidate"; return 0; }
+    done
+    if command -v conda >/dev/null 2>&1; then
+      base="$(conda info --base 2>/dev/null || true)"
+      candidate="$base/envs/$envname/bin/python"
+      [ -x "$candidate" ] && { echo "$candidate"; return 0; }
+    fi
+  done
+  return 1
+}
+
+if ! PY="$(resolve_python)"; then
+  echo "seed: could not find a conda env carrying 'mcp' (tried envs 'seed' and 'cgse')." >&2
+  echo "      Create one from environment.yml, or set SEED_PYTHON to the interpreter." >&2
+  exit 78   # EX_CONFIG
+fi
+
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONDONTWRITEBYTECODE=1
+exec "$PY" -m seed.mcp_server "$@"

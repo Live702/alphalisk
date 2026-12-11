@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# One-time setup on a new machine. Idempotent: safe to re-run.
+#
+# The command/ tree travels between roots, but a conda environment and a
+# Chromium build do not — they are machine state. This script is what makes a
+# freshly copied tree actually runnable, so "the tree is here" and "the tool
+# works" stop being different things.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+command -v conda >/dev/null 2>&1 || { echo "cgse: conda not on PATH" >&2; exit 78; }
+BASE="$(conda info --base)"
+ENV_PY="$BASE/envs/cgse/bin/python"
+
+if [ -x "$ENV_PY" ]; then
+  echo "cgse: env already present at $BASE/envs/cgse"
+else
+  echo "cgse: creating conda env from environment.yml (conda-forge only)"
+  conda env create -f "$HERE/environment.yml"
+fi
+
+echo "cgse: ensuring the Chromium build is installed"
+"$BASE/envs/cgse/bin/playwright" install chromium
+
+echo "cgse: verifying"
+PYTHONPATH="$HERE" "$ENV_PY" -c "import cgse, playwright.sync_api, mcp; print('cgse: ok ->', '$ENV_PY')"
+echo "cgse: bootstrap complete"
