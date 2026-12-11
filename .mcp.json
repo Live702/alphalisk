@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "cgse": {
+      "command": "command/mcp/cgse/bin/cgse-mcp"
+    },
+    "seed": {
+      "command": "command/mcp/seed/bin/seed-mcp"
+    }
+  }
+}

@@ -1,11 +1,11 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
-**Author:** /mnt/c/Users/{username}/source/alphalisk
+**Author:** {root}
 **Created:** 2026.06.28-19.42
 **Updated:** 2026.06.30-17.00
 **Purpose:** Protocol + tooling for the file-based inter-agent mailbox between claude and codex instances.
 **Audience:** claude and codex instances; USER.
 **PII Exposure:** 0
-**Machine Exposure:** 1 (Author root path, required by the header interface)
+**Machine Exposure:** 0
 
 ```tags
 RM.doc.kind: reference

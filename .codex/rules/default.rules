@@ -1,0 +1,80 @@
+# Command prefixes translated from .claude/settings*.json.
+# Codex rules apply to commands that need to run outside the sandbox boundary.
+
+prefix_rule(
+    pattern = [["ls", "date", "find", "wc", "head", "tail", "diff", "file", "which", "echo", "pwd", "cat", "cp", "grep", "rg", "xargs"]],
+    decision = "allow",
+    justification = "Read/search/file-inspection commands allowed by the reviewed Claude template.",
+    match = [
+        "ls -la",
+        "grep -r LLama ./",
+        "rg TODO",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", ["status", "log", "diff", "branch", "remote", "rev-parse", "rev-list", "show", "blame", "tag", "shortlog", "ls-files", "fetch", "clone"]],
+    decision = "allow",
+    justification = "Git inspection and fetch/clone commands allowed by the reviewed Claude template.",
+    match = [
+        "git status --short",
+        "git log --oneline -5",
+        "git fetch origin",
+    ],
+    not_match = [
+        "git commit -m test",
+        "git reset --hard HEAD",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "stash", "list"],
+    decision = "allow",
+    justification = "Read-only stash listing allowed by the reviewed Claude template.",
+    match = ["git stash list"],
+    not_match = ["git stash pop"],
+)
+
+prefix_rule(
+    pattern = ["gh", ["repo", "pr", "issue"]],
+    decision = "allow",
+    justification = "GitHub CLI repo, PR, and issue inspection commands allowed by the reviewed Claude template.",
+    match = [
+        "gh repo view",
+        "gh pr list",
+        "gh pr view 123",
+        "gh issue list",
+    ],
+)
+
+prefix_rule(
+    pattern = [["mamba", "conda"]],
+    decision = "allow",
+    justification = "Conda and mamba inspection/environment commands allowed by the reviewed Claude template.",
+    match = [
+        "mamba search package",
+        "conda list",
+        "conda info",
+    ],
+)
+
+prefix_rule(
+    pattern = ["curl"],
+    decision = "allow",
+    justification = "Specific curl-based research commands were allowed by the reviewed Claude template; network access is enabled in config.toml.",
+    match = [
+        "curl -s https://www.nuget.org",
+        "curl -sL https://web.archive.org",
+    ],
+)
+
+prefix_rule(
+    pattern = ["python3"],
+    decision = "allow",
+    justification = "Project-local Python scripts and tests were allowed by the reviewed Claude template.",
+    match = [
+        "python3 script.py",
+        "python3 -m pytest",
+    ],
+)
+

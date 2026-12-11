@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# MCP stdio entry point. Registered as the `command` for the cgse MCP server.
+#
+# Resolves its own interpreter rather than assuming an activated shell: an MCP
+# client launches this with whatever environment it happens to have, which is
+# usually not a conda shell. Resolution order is explicit override, then the
+# usual conda locations, then a clear failure — never a silent fallback to a
+# python that lacks the dependencies.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+resolve_python() {
+  if [ -n "${CGSE_PYTHON:-}" ] && [ -x "${CGSE_PYTHON}" ]; then
+    echo "${CGSE_PYTHON}"; return 0
+  fi
+  local base candidate
+  for base in "${CONDA_PREFIX:-}" "${CONDA_PREFIX:-}/.." "$HOME/miniconda3" "$HOME/anaconda3" "$HOME/miniforge3"; do
+    [ -n "$base" ] || continue
+    candidate="$base/envs/cgse/bin/python"
+    [ -x "$candidate" ] && { echo "$candidate"; return 0; }
+  done
+  if command -v conda >/dev/null 2>&1; then
+    base="$(conda info --base 2>/dev/null || true)"
+    candidate="$base/envs/cgse/bin/python"
+    [ -x "$candidate" ] && { echo "$candidate"; return 0; }
+  fi
+  return 1
+}
+
+if ! PY="$(resolve_python)"; then
+  echo "cgse: could not find the 'cgse' conda environment." >&2
+  echo "      Run bin/cgse-bootstrap once, or set CGSE_PYTHON to the interpreter." >&2
+  exit 78   # EX_CONFIG
+fi
+
+export PYTHONPATH="$HERE${PYTHONPATH:+:$PYTHONPATH}"
+exec "$PY" -m cgse.mcp_server "$@"

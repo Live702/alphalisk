@@ -1,26 +1,23 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
-**Author:** /mnt/c/Users/{username}/source/alphalisk
-**Created:** 2026.12.01-18.08
-**Updated:** 2026.12.01-18.08
-**Purpose:** Workspace registry for this root; empty in the framework release.
-**Audience:** Command instances and the Workspace Manager scripts.
+**Author:** {root}
+**Created:** 2026.11.30-04.44
+**Updated:** 2026.11.30-04.44
+**Purpose:** Workspace relationships; initially empty.
+**Audience:** Instances using this Alphalisk root.
 **PII Exposure:** 0
-**Machine Exposure:** 1 (Author root path, required by the header interface)
+**Machine Exposure:** 0
 
 ```tags
-RM.doc.kind: spec
+RM.doc.kind: index
 RM.lifecycle.stage: decision
-RM.prov.author: &&&tbd&&&
-RM.prov.grounding: spec workspacesv1 (command/global/2026.07.01-12.13_spec_workspacesv1.md); Seed Flow LAYOUT, empty table
+RM.prov.author: n3 (Codex), at USER's direction
+RM.prov.grounding: Alphalisk 4.1.0.0 release and the registry specifications
 ```
 
-# workspaces.md
+# Workspace Index
 
-Columns and rules are defined by the workspaces spec. This release ships no rows.
+Columns follow `[[2026.07.01-12.13_spec_workspacesv1]]`. Workspace entries reference registered instance numbers.
 
-```
+```text
 workspace | driver-n | members | mailbox-root | notes
 ```
-
-| workspace | driver-n | members | mailbox-root | notes |
-|---|---|---|---|---|

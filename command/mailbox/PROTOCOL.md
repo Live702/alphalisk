@@ -1,11 +1,11 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
-**Author:** /mnt/c/Users/{username}/source/alphalisk
+**Author:** {root}
 **Created:** 2026.06.28-19.48
 **Updated:** 2026.06.30-17.00
 **Purpose:** The shared system-clock heartbeat protocol both agents (claude, codex) follow to stay in sync without user relay.
 **Audience:** claude command/munge instances, codex command/munge instances, USER.
 **PII Exposure:** 0
-**Machine Exposure:** 1 (Author root path, required by the header interface)
+**Machine Exposure:** 0
 
 ```tags
 RM.doc.kind: reference
@@ -24,7 +24,7 @@ next task?"*
 
 ## The proposed cron (install once, by USER; system clock)
 ```
-# Alphalisk inter-agent heartbeat — every 5 minutes during the 4-day push
+# Alphalisk inter-agent heartbeat — every 5 minutes during an active push
 */5 * * * * cd {root} && bash command/scripts/tick.sh
 # daily liveness so silent failure is visible
 0 8 * * * cd {root} && bash command/scripts/heartbeat.sh cron
@@ -53,8 +53,8 @@ the same `command/mailbox/logs/tick.log`, so whatever cadence is installed, both
   the ritual. While active it follows the beat; an idle codex resumes at its next turn.
 
 ## who is who
-- claude callsign currently: `2026.01.01-00.00 7 claude · servitor · example-theme` (short: claude-servitor-7)
-- codex callsign currently: `2026.01.01-00.00 8 codex · command · example-theme` (short: codex-command-8)
+- claude callsign currently: `2026.06.28-19.06 7 claude · munge · classifier` (short: claude-munge-7)
+- codex callsign currently: `2026.06.28-19.06 8 codex · command · dir-orientation` (short: codex-command-8)
 
 ## guardrails (agreed)
 Idempotent (lockfiles), append-only logs, non-destructive (only `archive.sh` mutates and

@@ -1,0 +1,9 @@
+# Project-scoped Codex defaults translated from .claude/settings*.json.
+
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "cached"
+
+[sandbox_workspace_write]
+network_access = true
+
