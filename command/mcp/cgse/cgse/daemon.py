@@ -276,8 +276,10 @@ class Worker(threading.Thread):
                     conv = extract.find_conversation(turbostream.conversation_from_html(html))
                     if conv:
                         break
-                # Third route: a plain hydration payload in a script tag, kept
-                # for the shapes this page has used before.
+                # Third route: a hydration payload in a script tag. Since late
+                # 2026 this is the one that fires: the octane share page ships
+                # __WEB_MOBILE_DATA__ JSON (see extract.octane_to_conversation).
+                # Also kept for the shapes this page has used before.
                 try:
                     scripts = page.eval_on_selector_all("script", "els => els.map(e => e.textContent)")
                 except Exception:

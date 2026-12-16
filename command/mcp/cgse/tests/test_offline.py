@@ -318,6 +318,65 @@ def test_manifest_survives_the_round_trip():
     assert all(v == "PASS" for v in report["checks"].values()), report
 
 
+FAKE_SHARE = "00000000-0000-4000-8000-000000000000"
+
+
+def octane_script(msgs, user_count=None, last_id=None):
+    """A minimal __WEB_MOBILE_DATA__ script body in the late-2026 octane shape."""
+    import json
+    users = sum(1 for m in msgs if m["role"] == "user")
+    last = msgs[-1]["id"] if msgs else None
+    return json.dumps({
+        "kind": "conversation",
+        "conversationState": {"messages": msgs[-1:], "userMessageCount": users},
+        "conversation": {
+            "title": "Octane Shaped",
+            "messages": msgs,
+            "parentMessageId": last if last_id is None else last_id,
+            "userMessageCount": users if user_count is None else user_count,
+            "sharedContent": {"lastMessageId": last if last_id is None else last_id,
+                              "originalCreatedAt": 1700000000000.0,
+                              "source": {"id": FAKE_SHARE, "kind": "conversation"},
+                              "title": "Octane Shaped"},
+        },
+    })
+
+
+def octane_msgs():
+    return [
+        {"id": "o1", "role": "user", "content": "hello there", "maskedUploads": None},
+        {"id": "o2", "role": "assistant", "content": "General Kenobi\\:", "maskedUploads": None,
+         "source": {"messageId": "o2", "markdown": ""}},
+        {"id": "o3", "role": "user", "content": "", "maskedUploads": ["image"]},
+        {"id": "o4", "role": "assistant", "content": "Seen.", "maskedUploads": None},
+    ]
+
+
+def test_octane_page_shape_parses_and_reconciles():
+    scripts = ['{"unrelated": 1}', "var x = 1;", octane_script(octane_msgs())]
+    conv = extract.find_conversation(extract.scan_scripts_for_payload(scripts))
+    assert conv is not None, "octane payload not found"
+    parsed = extract.parse_payload(conv)
+    assert parsed["meta"]["title"] == "Octane Shaped", parsed["meta"]
+    assert [t["role"] for t in parsed["turns"]] == ["user", "assistant", "user", "assistant"], parsed
+    assert parsed["turns"][1]["body"] == "General Kenobi\\:", "content was not taken verbatim"
+    assert "masked_upload:image" in parsed["turns"][2]["body"], "masked upload not labelled"
+    assert not parsed["excluded"], parsed["excluded"]
+    rendered = render.render_document(parsed, source_url="u", author_root="")
+    report = reconcile.reconcile(parsed, rendered)
+    assert all(v == "PASS" for v in report["checks"].values()), report
+
+
+def test_octane_short_list_hard_fails():
+    for kwargs in ({"user_count": 3}, {"last_id": "o9"}):
+        try:
+            extract.scan_scripts_for_payload([octane_script(octane_msgs(), **kwargs)])
+        except CgseError as exc:
+            assert exc.code == "octane_incomplete", exc.code
+            continue
+        raise AssertionError(f"short octane list was accepted ({kwargs})")
+
+
 TESTS = [
     ("url scope guard", test_url_scope),
     ("parse linear payload", test_parse_linear),
@@ -338,6 +397,8 @@ TESTS = [
     ("attachment names retained", test_attachment_names_are_retained),
     ("attachment-only message not dropped", test_attachment_only_message_is_not_dropped_as_empty),
     ("manifest survives the round trip", test_manifest_survives_the_round_trip),
+    ("octane page shape parses + reconciles", test_octane_page_shape_parses_and_reconciles),
+    ("HARD FAIL on a short octane list", test_octane_short_list_hard_fails),
 ]
 
 if __name__ == "__main__":

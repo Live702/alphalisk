@@ -87,8 +87,111 @@ def find_conversation(obj: Any, _depth: int = 0) -> dict | None:
     return None
 
 
+# ---------------------------------------------------------------- octane shape
+#
+# Late 2026 the share page stopped streaming React Router loader data. It is now
+# an "octane" server-rendered document that ships its state as JSON in
+# <script id="__WEB_MOBILE_DATA__" type="application/json">. The transcript is
+# `conversation.messages`: a FLAT, already-linearized list of
+# {id, role, content: str, maskedUploads, source, ...}. No mapping, no
+# linear_conversation, no content parts — so find_conversation() saw nothing.
+#
+# The same object carries two independent completeness witnesses, and both are
+# checked before anything is returned: `userMessageCount` (server's count of
+# user turns) and `sharedContent.lastMessageId` / `parentMessageId` (the leaf the
+# share points at). A list that fails either is refused, never passed on short.
+
+OCTANE_MARKERS = ("userMessageCount", "sharedContent")
+
+
+def _octane_conversation_obj(obj: Any, _depth: int = 0) -> dict | None:
+    if _depth > 6:
+        return None
+    if isinstance(obj, dict):
+        msgs = obj.get("messages")
+        if (isinstance(msgs, list) and "userMessageCount" in obj
+                and isinstance(obj.get("sharedContent"), dict)):
+            return obj
+        for v in obj.values():
+            found = _octane_conversation_obj(v, _depth + 1)
+            if found is not None:
+                return found
+    return None
+
+
+def octane_to_conversation(obj: Any) -> dict | None:
+    """Octane page state -> the linear_conversation shape parse_payload reads.
+
+    Returns None when the shape is absent. Raises CgseError when the shape is
+    present but cannot be shown complete.
+    """
+    conv = _octane_conversation_obj(obj)
+    if conv is None:
+        return None
+    msgs = [m for m in conv["messages"] if isinstance(m, dict)]
+    shared = conv.get("sharedContent") or {}
+
+    problems = []
+    if not msgs:
+        problems.append("message list is empty")
+    if any(not isinstance(m.get("content"), str) or not m.get("id") or not m.get("role")
+           for m in msgs):
+        problems.append("a message lacks id, role or string content")
+    want_users = conv.get("userMessageCount")
+    got_users = sum(1 for m in msgs if m.get("role") == "user")
+    if not isinstance(want_users, int) or want_users != got_users:
+        problems.append(f"userMessageCount={want_users!r} but {got_users} user messages shipped")
+    last_id = msgs[-1].get("id") if msgs else None
+    for label, leaf in (("sharedContent.lastMessageId", shared.get("lastMessageId")),
+                        ("parentMessageId", conv.get("parentMessageId"))):
+        if leaf is not None and leaf != last_id:
+            problems.append(f"{label}={leaf!r} is not the last shipped message {last_id!r}")
+    if shared.get("lastMessageId") is None and conv.get("parentMessageId") is None:
+        problems.append("no leaf id to verify the list against")
+    if problems:
+        raise CgseError("extract", "octane_incomplete",
+                        "octane conversation payload found but its completeness could not be established",
+                        {"problems": problems, "messages_seen": len(msgs)})
+
+    nodes = []
+    for m in msgs:
+        parts: list = [m["content"]] if m["content"] else []
+        # Uploads are masked on public shares: the bytes are not there to
+        # export. Label each one rather than letting the turn read as empty.
+        for kind in m.get("maskedUploads") or []:
+            parts.append({"content_type": f"masked_upload:{kind}"})
+        nodes.append({
+            "id": m["id"],
+            "message": {
+                "id": m["id"],
+                "author": {"role": m["role"]},
+                "create_time": None,
+                "content": {"content_type": "text", "parts": parts},
+                "metadata": {},
+            },
+        })
+    created = shared.get("originalCreatedAt")
+    return {
+        "title": conv.get("title") or shared.get("title"),
+        "create_time": (created / 1000.0) if isinstance(created, (int, float)) else None,
+        "conversation_id": (shared.get("source") or {}).get("id"),
+        "linear_conversation": nodes,
+    }
+
+
 def scan_scripts_for_payload(script_texts: Iterable[str]) -> dict | None:
     """Second capture route: the hydration payload embedded in a <script> tag."""
+    script_texts = list(script_texts)
+    for text in script_texts:
+        if not text or not all(k in text for k in OCTANE_MARKERS):
+            continue
+        try:
+            obj = json.loads(text)
+        except (ValueError, TypeError):
+            continue
+        found = octane_to_conversation(obj)
+        if found is not None:
+            return found
     for text in script_texts:
         if not text or not any(k in text for k in PAYLOAD_KEYS):
             continue
