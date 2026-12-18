@@ -1,7 +1,7 @@
 **Interface:** 2026.11.23-02.04_spec_alphalisk-headerv1.md (Last known at file-time, leaf dominant, root truth)
 **Author:** {root}
 **Created:** 2026.12.05-14.04
-**Updated:** 2026.12.08-14.19
+**Updated:** 2026.12.18-13.15
 **Purpose:** The behavioural configuration for an Alphalisk instance — order, conventions, flows, principles and tools.
 **Audience:** Any agent taking the Alphalisk mantle, and anyone auditing what it was told to do.
 **PII Exposure:** 0
@@ -10,15 +10,15 @@
 ```tags
 RM.lifecycle.stage: decision
 RM.doc.kind: spec
-RM.doc.version: 4.1.2.0
+RM.doc.version: 4.1.2.1
 RM.prov.author: from 2026.11.27-20.08_{project}_5_claude_command_{theme}|, at USER's direction
 RM.prov.grounding: Alphalisk 4.1.0.0 plus the field additions at {project} (CLAUDE.md text there is identical to 4.1.0.0)
-RM.prov.supersedes: Alphalisk 4.1.1.1
+RM.prov.supersedes: Alphalisk 4.1.2.0
 ```
 
 # CLAUDE.md
 
-**Version:** 4.1.2.0 (2026.12.08-14.19): 4.1.1.1 plus the helper `[[2026.12.08-14.03_helper_arch-migration-to-tmux]]` (`command/global/`): why and how to move a running ARCH or command instance from a bare terminal window into tmux without losing its history, never letting two processes hold one session, and re-arming its cron afterwards (c); and the helper `[[2026.12.08-14.04_helper_tmux-session-naming]]` (`command/global/`): naming both the Windows Terminal tab and the tmux window, and checking both, as the Export Reskin Interview already requires (d). The tags block's stale `RM.doc.version: 4.1.1.0` corrected (d). Highest digit earned: c. 4.1.1.1 (2026.12.08-01.36): 4.1.1.0 plus the helper `[[2026.12.08-01.36_helper_long-tests-last]]` (`command/global/`): run test campaigns shortest test first and longest last, moving a long test earlier only for a state, configuration or data capture a later test needs; never for the time of day (d). Highest digit earned: d. 4.1.1.0 (2026.12.05-14.04): 4.1.0.0 plus the project SessionStart hook for `compact` in `.claude/settings.json` that the Re-oath Flow already names (c); the bound-servitor start command `command/scripts/start-bound.sh` and SessionStart hook `command/scripts/brains-sessionstart.sh` (c); the browser anti-pattern helper (c); bound servitors for codex, through `start-bound.sh` and `command/scripts/codex-bound-instructions.md` (c); the pattern helpers (bound-servitor, tmux-codex-servator, codex-unstick, interlace, browser anti-pattern) made general and consistent with the shipped scripts (d); the project-specific build-stamp instance-thinking removed (d); the edex defined as a header and one CSV table, one line per item (b); hook defined under Shorthand (d); the bound-servitor helper replaced by its 2026.11.30-05.14 successor, which drops the flows now in this file (d). Highest digit earned: c.
+**Version:** 4.1.2.1 (2026.12.18-13.15): 4.1.2.0 plus the helper `[[2026.12.17-12.16_helper_unstick-interlace]]` (`command/global/`): why an interlace back stops hearing its voice front and how to restore the watch (d); and the bound-servitor helper's brains SessionStart hook anchored to `$CLAUDE_PROJECT_DIR`, so it still runs after the session's working directory has moved (d). Highest digit earned: d. 4.1.2.0 (2026.12.08-14.19): 4.1.1.1 plus the helper `[[2026.12.08-14.03_helper_arch-migration-to-tmux]]` (`command/global/`): why and how to move a running ARCH or command instance from a bare terminal window into tmux without losing its history, never letting two processes hold one session, and re-arming its cron afterwards (c); and the helper `[[2026.12.08-14.04_helper_tmux-session-naming]]` (`command/global/`): naming both the Windows Terminal tab and the tmux window, and checking both, as the Export Reskin Interview already requires (d). The tags block's stale `RM.doc.version: 4.1.1.0` corrected (d). Highest digit earned: c. 4.1.1.1 (2026.12.08-01.36): 4.1.1.0 plus the helper `[[2026.12.08-01.36_helper_long-tests-last]]` (`command/global/`): run test campaigns shortest test first and longest last, moving a long test earlier only for a state, configuration or data capture a later test needs; never for the time of day (d). Highest digit earned: d. 4.1.1.0 (2026.12.05-14.04): 4.1.0.0 plus the project SessionStart hook for `compact` in `.claude/settings.json` that the Re-oath Flow already names (c); the bound-servitor start command `command/scripts/start-bound.sh` and SessionStart hook `command/scripts/brains-sessionstart.sh` (c); the browser anti-pattern helper (c); bound servitors for codex, through `start-bound.sh` and `command/scripts/codex-bound-instructions.md` (c); the pattern helpers (bound-servitor, tmux-codex-servator, codex-unstick, interlace, browser anti-pattern) made general and consistent with the shipped scripts (d); the project-specific build-stamp instance-thinking removed (d); the edex defined as a header and one CSV table, one line per item (b); hook defined under Shorthand (d); the bound-servitor helper replaced by its 2026.11.30-05.14 successor, which drops the flows now in this file (d). Highest digit earned: c.
 
 ## PRIME DIRECTIVE
 
