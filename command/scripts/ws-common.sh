@@ -115,3 +115,86 @@ ws_boot_plan() {
     printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$role" "$agent" "$dir" "$name" "$tmuxs" "$client"
   done
 }
+
+# ---------------------------------------------------------------- process-evidence resolver
+# Used by ws-save.sh. A session id is taken only from a live process inside the member's
+# own tmux pane tree; there is no fallback to "newest transcript for this cwd".
+
+# ws_samefile <a> <b> : true when both paths exist and are the same file or folder
+# (device and inode), so /mnt/c/users/x and /mnt/c/Users/X compare equal.
+ws_samefile() {
+  [ -e "$1" ] && [ -e "$2" ] || return 1
+  [ "$(stat -Lc '%d:%i' -- "$1")" = "$(stat -Lc '%d:%i' -- "$2")" ]
+}
+
+# ws_pane_tree <tmux-session> : every pane pid of that exact session plus all descendants
+ws_pane_tree() {
+  local panes
+  panes=$(tmux list-panes -s -t "=$1" -F '#{pane_pid}' 2>/dev/null) || return 1
+  [ -n "$panes" ] || return 1
+  ps -e -o pid=,ppid= | awk -v roots="$panes" '
+    BEGIN { n=split(roots, r, /[ \n]+/); for (i=1;i<=n;i++) if (r[i]!="") { want[r[i]]=1; q[++t]=r[i] } }
+    { kids[$2]=kids[$2] " " $1 }
+    END { while (h<t) { p=q[++h]; print p; m=split(kids[p], k, " "); for (j=1;j<=m;j++) if (!(k[j] in want)) { want[k[j]]=1; q[++t]=k[j] } } }'
+}
+
+# ws_resolve_session <agent> <dir> <pid>... : print exactly one session id from process
+# evidence and return 0, or print the reason it could not and return 1.
+#   claude: ~/.claude/sessions/<pid>.json for a live pid in the tree whose record names
+#           that pid and its start time, and whose cwd is the same folder as <dir>.
+#   codex : `codex resume <id>` on a live codex command line in the tree, or the
+#           rollout-*-<id>.jsonl that process holds open; its cwd must be <dir>.
+ws_resolve_session() {
+  python3 -I - "$@" <<'PY'
+import json, os, re, sys
+agent, root, pids = sys.argv[1], sys.argv[2], [p for p in sys.argv[3:] if p.isdigit()]
+UUID = re.compile(r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+home = os.path.expanduser('~')
+def same(a, b):
+    try: return os.path.samefile(a, b)
+    except OSError: return False
+def start_ticks(pid):
+    try: return open(f'/proc/{pid}/stat').read().rsplit(')', 1)[1].split()[19]
+    except OSError: return None
+if not os.path.isdir(root):
+    sys.exit(print(f'root {root} does not exist') or 1)
+ids, notes = set(), []
+for pid in pids:
+    if start_ticks(pid) is None: continue          # gone since the tree was read
+    if agent == 'claude':
+        rec_path = f'{home}/.claude/sessions/{pid}.json'
+        if not os.path.exists(rec_path): continue
+        try: rec = json.load(open(rec_path))
+        except (OSError, ValueError) as e: notes.append(f'pid {pid}: unreadable record ({e})'); continue
+        sid = str(rec.get('sessionId', ''))
+        if str(rec.get('pid')) != pid: notes.append(f'pid {pid}: record names pid {rec.get("pid")}'); continue
+        if 'procStart' in rec and str(rec['procStart']) != start_ticks(pid):
+            notes.append(f'pid {pid}: record start time does not match the live process'); continue
+        if not same(str(rec.get('cwd', '')), root): notes.append(f'pid {pid}: record cwd {rec.get("cwd")} is not {root}'); continue
+        if not UUID.match(sid): notes.append(f'pid {pid}: record has no valid sessionId'); continue
+        ids.add(sid)
+    elif agent == 'codex':
+        try: argv = open(f'/proc/{pid}/cmdline', 'rb').read().decode(errors='replace').split('\0')
+        except OSError: continue
+        if not any(os.path.basename(a) == 'codex' for a in argv[:2]): continue
+        found = set()
+        for i, a in enumerate(argv[:-1]):
+            if a == 'resume' and UUID.match(argv[i + 1]): found.add(argv[i + 1])
+        try: fds = os.listdir(f'/proc/{pid}/fd')
+        except OSError: fds = []
+        for fd in fds:
+            try: target = os.readlink(f'/proc/{pid}/fd/{fd}')
+            except OSError: continue
+            m = re.search(r'/rollout-[^/]*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$', target)
+            if m and target.startswith(f'{home}/.codex/sessions/'): found.add(m.group(1))
+        if not found: continue
+        if not same(f'/proc/{pid}/cwd', root): notes.append(f'pid {pid}: codex cwd is not {root}'); continue
+        ids |= found
+    else:
+        sys.exit(print(f'unknown agent {agent}') or 1)
+if len(ids) == 1:
+    print(ids.pop()); sys.exit(0)
+why = 'no live process evidence' if not ids else 'ambiguous: ' + ', '.join(sorted(ids))
+print('; '.join([why] + notes)); sys.exit(1)
+PY
+}
