@@ -5,7 +5,10 @@
 #   claude: ~/.claude/sessions/<pid>.json of a live pid in the pane tree, naming that pid,
 #           its start time and the member's dir as cwd.
 #   codex : `codex resume <id>` on a live codex command line in the pane tree, or the
-#           rollout file it holds open; the process cwd must be the member's dir.
+#           rollout file it holds open; the process cwd must be the member's dir. A fresh
+#           codex whose thread runs in the app-server daemon shows neither; its id is then
+#           taken only if no other live codex shares the dir and exactly one rollout for
+#           the dir began during the process's lifetime (see ws_resolve_session).
 # Paths are compared by device and inode, so case aliases of one folder match.
 # Missing, dead or ambiguous evidence keeps that member's pin and is reported; the exit
 # status is then 2. A malformed or duplicated member row refuses every write (exit 3).

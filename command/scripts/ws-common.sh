@@ -144,6 +144,11 @@ ws_pane_tree() {
 #           that pid and its start time, and whose cwd is the same folder as <dir>.
 #   codex : `codex resume <id>` on a live codex command line in the tree, or the
 #           rollout-*-<id>.jsonl that process holds open; its cwd must be <dir>.
+#           A fresh codex that runs its thread in the app-server daemon shows neither,
+#           so then the id is accepted only when it is provably unique: no other live
+#           codex outside the tree has <dir> as its cwd, and exactly one rollout's
+#           session_meta names <dir> as cwd with a timestamp inside this process's
+#           lifetime. Anything else fails.
 ws_resolve_session() {
   python3 -I - "$@" <<'PY'
 import json, os, re, sys
@@ -158,7 +163,7 @@ def start_ticks(pid):
     except OSError: return None
 if not os.path.isdir(root):
     sys.exit(print(f'root {root} does not exist') or 1)
-ids, notes = set(), []
+ids, notes, fresh = set(), [], []
 for pid in pids:
     if start_ticks(pid) is None: continue          # gone since the tree was read
     if agent == 'claude':
@@ -187,11 +192,48 @@ for pid in pids:
             except OSError: continue
             m = re.search(r'/rollout-[^/]*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$', target)
             if m and target.startswith(f'{home}/.codex/sessions/'): found.add(m.group(1))
-        if not found: continue
-        if not same(f'/proc/{pid}/cwd', root): notes.append(f'pid {pid}: codex cwd is not {root}'); continue
-        ids |= found
+        if 'app-server' in argv: continue
+        if not same(f'/proc/{pid}/cwd', root):
+            notes.append(f'pid {pid}: codex cwd is not {root}'); continue
+        if found: ids |= found
+        else: fresh.append(pid)
     else:
         sys.exit(print(f'unknown agent {agent}') or 1)
+if agent == 'codex' and not ids and fresh:
+    # fresh codex: no resume id and no rollout fd. Prove a unique rollout or fail.
+    hz, btime = os.sysconf('SC_CLK_TCK'), None
+    for l in open('/proc/stat'):
+        if l.startswith('btime '): btime = int(l.split()[1])
+    started = min(btime + int(start_ticks(p)) / hz for p in fresh if start_ticks(p))
+    others = []
+    for p in filter(str.isdigit, os.listdir('/proc')):
+        if p in pids: continue
+        try: av = open(f'/proc/{p}/cmdline', 'rb').read().decode(errors='replace').split('\0')
+        except OSError: continue
+        if 'app-server' in av or not any(os.path.basename(a) == 'codex' for a in av[:2]): continue
+        if same(f'/proc/{p}/cwd', root): others.append(p)
+    if others:
+        notes.insert(0, f'fresh codex, and other live codex pids {",".join(sorted(others, key=int))} share {root}')
+    else:
+        from datetime import datetime
+        cands = []
+        base = f'{home}/.codex/sessions'
+        for dp, _, fs in os.walk(base):
+            for fn in fs:
+                if not (fn.startswith('rollout-') and fn.endswith('.jsonl')): continue
+                fp = os.path.join(dp, fn)
+                try:
+                    if os.path.getmtime(fp) < started - 5: continue
+                    meta = json.loads(open(fp, encoding='utf-8', errors='replace').readline())
+                except (OSError, ValueError): continue
+                pl = meta.get('payload') or {}
+                if meta.get('type') != 'session_meta' or not UUID.match(str(pl.get('id', ''))): continue
+                try: ts = datetime.fromisoformat(str(pl.get('timestamp', '')).replace('Z', '+00:00')).timestamp()
+                except ValueError: continue
+                if ts >= started - 2 and same(str(pl.get('cwd', '')), root): cands.append(pl['id'])
+        if len(cands) == 1: ids.add(cands[0])
+        else: notes.insert(0, f'fresh codex: {len(cands)} rollouts for {root} started in its lifetime'
+                                + (f' ({", ".join(sorted(cands))})' if cands else ''))
 if len(ids) == 1:
     print(ids.pop()); sys.exit(0)
 why = 'no live process evidence' if not ids else 'ambiguous: ' + ', '.join(sorted(ids))
